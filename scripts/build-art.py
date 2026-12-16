@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "art" / "tsuka-store.png"
+BOARD_SOURCE = ROOT / "art" / "visitors-board.png"
 OUT_DIR = ROOT / "assets" / "store"
 README = ROOT / "README.md"
 PIXEL_FONT = ROOT / "scripts" / "pixel-font.mjs"
@@ -22,7 +23,17 @@ BLEED = SCALE
 HOME = "https://www.amatsuka.cn"
 REPO_LIST = "https://github.com/wsyzxjn?tab=repositories"
 COUNTER_URL = "https://count.getloli.com/@wsyzxjn?theme=nixietube-1&amp;padding=6&amp;darkmode=0"
-COUNTER_PERCENT = 24
+COUNTER_DIGIT = (76, 148)
+COUNTER_DIGITS = 6
+
+VISITORS = {
+    "percent": 70,
+    "width": 1000,
+    "window": (440, 292, 1338, 568),
+    "slot": (312, 537),
+    "title": ("VISITORS", 892, 122, 8),
+    "ink": (74, 40, 30),
+}
 
 REPOS = {
     "uulink": "https://github.com/wsyzxjn/uulink",
@@ -262,9 +273,62 @@ def link_for(cell):
     return HOME, "TSUKA STORE"
 
 
+def build_visitors():
+    spec = VISITORS
+    board = Image.open(BOARD_SOURCE).convert("RGBA")
+    alpha = board.getchannel("A").point(lambda value: 255 if value >= 128 else 0)
+    board.putalpha(alpha)
+    draw = ImageDraw.Draw(board)
+    x0, y0, x1, y1 = spec["window"]
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            r, g, b, a = board.getpixel((x, y))
+            if a == 0 or luminance((r, g, b)) < 40:
+                board.putpixel((x, y), (min(r, 26), min(g, 16), min(b, 12), 255))
+    text, cx, cy, dot = spec["title"]
+    glyphs = pixel_font()
+    left = cx - (len(text) * 6 - 1) * dot // 2
+    top = cy - 7 * dot // 2
+    for index, char in enumerate(text):
+        for row, bits in enumerate(glyphs[char]):
+            for col, bit in enumerate(bits):
+                if bit == "1":
+                    x = left + (index * 6 + col) * dot
+                    y = top + row * dot
+                    draw.rectangle((x, y, x + dot - 1, y + dot - 1), fill=spec["ink"])
+
+    box = board.getchannel("A").getbbox()
+    board = board.crop(box)
+    scale = spec["width"] / board.width
+    board = board.resize((spec["width"], round(board.height * scale)), Image.LANCZOS)
+    slot_top = round((spec["slot"][0] - box[1]) * scale)
+    slot_bottom = round((spec["slot"][1] - box[1]) * scale)
+    slot_height = slot_bottom - slot_top
+    slot_width = slot_height * COUNTER_DIGIT[0] * COUNTER_DIGITS / COUNTER_DIGIT[1]
+    center = ((x0 + x1) / 2 - box[0]) * scale
+    slot_left = round(center - slot_width / 2)
+    slot_right = slot_left + slot_width
+    full_width = board.width
+
+    def width_of(pixels):
+        value = pixels * spec["percent"] / full_width
+        return f"{value:.6f}".rstrip("0").rstrip(".") + "%"
+
+    def piece(name, crop, pixels):
+        board.crop(crop).save(OUT_DIR / f"{name}.png", optimize=True)
+        return f'<a href="{HOME}"><img src="./assets/store/{name}.png" alt="VISITORS" width="{width_of(pixels)}" align="top" /></a>'
+
+    top = piece("v1-top", (0, 0, full_width, slot_top), full_width)
+    left = piece("v2-left", (0, slot_top, slot_left, slot_bottom), slot_left)
+    counter = f'<a href="{HOME}"><img src="{COUNTER_URL}" alt="VISITORS" width="{width_of(slot_width)}" align="top" /></a>'
+    right = piece("v2-right", (round(slot_right), slot_top, full_width, slot_bottom), full_width - slot_right)
+    bottom = piece("v3-bottom", (0, slot_bottom, full_width, board.height), full_width)
+    return [top + "<br />", left + counter + right + "<br />", bottom]
+
+
 def build():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for stale in [*OUT_DIR.glob("r*-*.png"), *OUT_DIR.glob("r*-*.svg"), *OUT_DIR.glob("*.json")]:
+    for stale in [*OUT_DIR.glob("r*-*.png"), *OUT_DIR.glob("r*-*.svg"), *OUT_DIR.glob("v*-*.png"), *OUT_DIR.glob("*.json")]:
         stale.unlink()
 
     full = prepare(Image.open(SOURCE))
@@ -309,8 +373,7 @@ def build():
         spec.pop("box")
     manifest = {"slices": slices, "overlays": fx}
     (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    counter = f'<a href="{HOME}"><img src="{COUNTER_URL}" alt="VISITORS" width="{COUNTER_PERCENT}%" /></a>'
-    README.write_text('<div align="center">\n' + "\n".join([*rows, counter]) + "\n</div>\n")
+    README.write_text('<div align="center">\n' + "\n".join([*rows, "<br />", *build_visitors()]) + "\n</div>\n")
 
 
 if __name__ == "__main__":
