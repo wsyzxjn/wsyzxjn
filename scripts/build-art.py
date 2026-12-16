@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "art" / "tsuka-store.png"
@@ -14,9 +14,11 @@ GRID_W, GRID_H = 414, 422
 SCALE = 3
 FULL_W = GRID_W * SCALE
 FULL_H = GRID_H * SCALE
-DISPLAY_PERCENT = 70
+DISPLAY_PERCENT = 80
+BLEED = SCALE
 
 HOME = "https://www.amatsuka.cn"
+REPO_LIST = "https://github.com/wsyzxjn?tab=repositories"
 COUNTER_URL = "https://count.getloli.com/@wsyzxjn?theme=nixietube-1&amp;padding=6&amp;darkmode=0"
 
 REPOS = {
@@ -42,6 +44,15 @@ LABELS = {
 
 COUNTER_SLOT = (184.25, 170, 239.75, 188)
 
+CHALK_ERASE = (197, 328.5, 243, 351)
+
+EYES = [
+    {"box": (197, 777, 234, 809), "line": [(202, 795), (209, 799), (216, 800), (223, 798), (229, 794)], "flick": [(203, 795), (199, 791)]},
+    {"box": (250, 788, 289, 820), "line": [(256, 805), (263, 809), (270, 810), (277, 808), (283, 803)], "flick": [(282, 804), (287, 800)]},
+]
+
+LAMPS = [(856, 498, 7.0, 0.0), (1080, 498, 9.0, -2.6), (860, 733, 11.0, -5.1), (1078, 733, 13.0, -8.3)]
+
 
 def home(x0, x1):
     return {"x": (x0, x1), "kind": "home"}
@@ -56,7 +67,8 @@ def cubby(x0, x1, repo, label=False):
 
 
 BANDS = [
-    ((0, 170), [home(0, 414)]),
+    ((0, 150), [home(0, 414)]),
+    ((150, 170), [home(0, 60), home(60, 251), cubby(251, 323, "uulink"), cubby(323, 414, "fscrypt-studio")]),
     ((170, 188), [
         home(0, COUNTER_SLOT[0]),
         {"x": (COUNTER_SLOT[0], COUNTER_SLOT[2]), "kind": "counter"},
@@ -66,10 +78,11 @@ BANDS = [
     ]),
     ((188, 221), [home(0, 189), tag("web"), home(237, 251), cubby(251, 323, "uulink"), cubby(323, 414, "fscrypt-studio")]),
     ((221, 240), [home(0, 189), tag("blog"), home(237, 251), cubby(251, 323, "uulink", True), cubby(323, 414, "fscrypt-studio", True)]),
-    ((240, 260), [home(0, 189), tag("lab"), home(237, 251), cubby(251, 323, "biliskip"), cubby(323, 414, "maimai")]),
-    ((260, 281), [home(0, 189), tag("rhythm"), home(237, 251), cubby(251, 323, "biliskip"), cubby(323, 414, "maimai")]),
+    ((240, 258), [home(0, 189), tag("lab"), home(237, 251), cubby(251, 323, "biliskip"), cubby(323, 414, "maimai")]),
+    ((258, 281), [home(0, 189), tag("rhythm"), home(237, 251), cubby(251, 323, "biliskip"), cubby(323, 414, "maimai")]),
     ((281, 320), [home(0, 251), cubby(251, 323, "biliskip", True), cubby(323, 414, "maimai", True)]),
-    ((320, 422), [home(0, 414)]),
+    ((320, 366), [home(0, 195), {"x": (195, 247), "kind": "chalk"}, home(247, 414)]),
+    ((366, 422), [home(0, 414)]),
 ]
 
 
@@ -83,7 +96,15 @@ def prepare(src):
 
 
 def scaled(box):
-    return tuple(v * SCALE for v in box)
+    return tuple(round(v * SCALE) for v in box)
+
+
+def luminance(rgb):
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+
+
+def median_color(colors):
+    return tuple(int(median(c[i] for c in colors)) for i in range(3))
 
 
 def lift_column(full):
@@ -93,8 +114,7 @@ def lift_column(full):
 
 def extend_socks(full):
     px = full.load()
-    sock = [px[x, y] for x in range(250, 266) for y in range(1010, 1030)]
-    fill = tuple(int(median(c[i] for c in sock)) for i in range(3))
+    fill = median_color([px[x, y] for x in range(250, 266) for y in range(1010, 1030)])
     hem = tuple(max(0, v - 22) for v in fill)
     (hx0, hy0), (hx1, hy1) = (205, 1008), (246, 999)
 
@@ -116,10 +136,6 @@ def extend_socks(full):
         px[x, y] = hem if y - edge(x) < 2 else fill
 
 
-def luminance(rgb):
-    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
-
-
 def erase_labels(full):
     px = full.load()
     ink = []
@@ -129,10 +145,21 @@ def erase_labels(full):
             row = [px[x, y] for x in range(x0, x1)]
             ink += [c for c in row if luminance(c) < 90]
             paper = [c for c in row if luminance(c) >= 185] or row
-            fill = tuple(int(median(c[i] for c in paper)) for i in range(3))
+            fill = median_color(paper)
             for x in range(x0, x1):
                 px[x, y] = fill
-    return "#%02x%02x%02x" % tuple(int(median(c[i] for c in ink)) for i in range(3))
+    return "#%02x%02x%02x" % median_color(ink)
+
+
+def erase_chalk(full):
+    px = full.load()
+    x0, y0, x1, y1 = scaled(CHALK_ERASE)
+    board = median_color([px[x, y] for x in range(x0, x1) for y in range(y0, y1) if luminance(px[x, y]) < 80])
+    limit = luminance(board) + 6
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if luminance(px[x, y]) > limit:
+                px[x, y] = board
 
 
 def frame_counter(full):
@@ -140,6 +167,76 @@ def frame_counter(full):
     x0, y0, x1, y1 = (round(v * SCALE) for v in COUNTER_SLOT)
     draw.rectangle((x0 - SCALE, y0 - SCALE, x1 + SCALE - 1, y1 + SCALE - 1), fill=(38, 28, 30))
     draw.rectangle((x0 - SCALE, y0 - SCALE, x1 + SCALE - 1, y0 - SCALE + 1), fill=(24, 17, 19))
+
+
+def closed_eyes(full):
+    painted = full.copy()
+    px = painted.load()
+    mask = Image.new("L", full.size, 0)
+    skin = median_color([full.getpixel((x, y)) for x in range(236, 248) for y in range(798, 812)])
+    for eye in EYES:
+        x0, y0, x1, y1 = eye["box"]
+        cheek = median_color([
+            c for c in (full.getpixel((x, y)) for x in range(x0 + 4, x1 - 4) for y in range(y1 + 1, y1 + 8))
+            if c[0] > 200 and luminance(c) > 150
+        ])
+        lid = tuple(round((skin[i] + cheek[i]) / 2 * 0.98) for i in range(3))
+        for y in range(y0, y1):
+            t = (y - y0) / (y1 - y0)
+            color = tuple(round(lid[i] * (1 - t) + cheek[i] * t) for i in range(3))
+            for x in range(x0, x1):
+                px[x, y] = color
+        ImageDraw.Draw(mask).rounded_rectangle((x0 + 1, y0 + 1, x1 - 2, y1 - 3), radius=6, fill=255)
+    closed = Image.composite(painted, full, mask.filter(ImageFilter.GaussianBlur(2.5)))
+    draw = ImageDraw.Draw(closed)
+    for eye in EYES:
+        draw.line(eye["line"], fill=(74, 40, 46), width=3, joint="curve")
+        draw.line(eye["flick"], fill=(74, 40, 46), width=2)
+    left = min(e["box"][0] for e in EYES)
+    top = min(e["box"][1] for e in EYES)
+    right = max(e["box"][2] for e in EYES)
+    bottom = max(e["box"][3] for e in EYES)
+    closed.crop((left, top, right, bottom)).save(OUT_DIR / "fx-blink.png", optimize=True)
+    return {"type": "blink", "file": "fx-blink.png", "x": left, "y": top, "w": right - left, "h": bottom - top}
+
+
+def grid_box(x0, y0, x1, y1):
+    return (x0 / SCALE, y0 / SCALE, x1 / SCALE, y1 / SCALE)
+
+
+def overlays(ink, blink):
+    result = {
+        "particles": {"type": "particles", "box": (0, 0, GRID_W, 150), "area": [0, 0, FULL_W, 450], "tree": [10, 10, 500, 190]},
+        "lantern": {"type": "lantern", "box": (-4, 152, 57, 204), "cx": 80, "cy": 533, "rx": 90, "ry": 78, "core": [80, 532, 40, 52]},
+        "zzz": {"type": "zzz", "box": (135, 289, 154, 320), "x": 408, "y": 930, "dx": 36, "dy": -60},
+        "chalk": {"type": "chalk", "box": CHALK_ERASE, "cx": 664, "top": 987, "bottom": 1053, "width": 144},
+        "blink": {**blink, "box": grid_box(blink["x"], blink["y"], blink["x"] + blink["w"], blink["y"] + blink["h"])},
+    }
+    for index, (x, y, period, delay) in enumerate(LAMPS):
+        glow = {"cx": x, "cy": y + 38, "rx": 100, "ry": 70}
+        result[f"lamp-{index + 1}"] = {
+            "type": "lamp",
+            "box": grid_box(x - 100, y - 6, x + 100, glow["cy"] + glow["ry"]),
+            "fixture": [x - 22, y - 5, 44, 9],
+            "glow": glow,
+            "period": period,
+            "delay": delay,
+        }
+    for name, spec in LABELS.items():
+        result[f"label-{name}"] = {
+            "type": "label",
+            "repo": name,
+            "box": spec["erase"],
+            "x": spec["text"][0] * SCALE,
+            "y": spec["text"][1] * SCALE,
+            "limit": spec["limit"] * SCALE,
+            "ink": ink,
+        }
+    return result
+
+
+def intersects(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
 def slice_name(band_index, cell_index, cell):
@@ -158,56 +255,60 @@ def link_for(cell):
         return REPOS[cell["key"]], cell["key"]
     if cell["kind"] == "counter":
         return HOME, "VISITORS"
+    if cell["kind"] == "chalk":
+        return REPO_LIST, "NOW BREWING"
     return HOME, "TSUKA STORE"
 
 
 def build():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for stale in OUT_DIR.glob("r*-*.png"):
+    for stale in [*OUT_DIR.glob("r*-*.png"), *OUT_DIR.glob("r*-*.svg"), *OUT_DIR.glob("*.json")]:
         stale.unlink()
 
     full = prepare(Image.open(SOURCE))
     lift_column(full)
     extend_socks(full)
     ink = erase_labels(full)
+    erase_chalk(full)
     frame_counter(full)
+    fx = overlays(ink, closed_eyes(full))
 
-    labels = {}
+    slices = []
     rows = []
     for band_index, ((y0, y1), cells) in enumerate(BANDS):
         top, bottom = y0 * SCALE, y1 * SCALE
         parts = []
         for cell_index, cell in enumerate(cells):
             left, right = round(cell["x"][0] * SCALE), round(cell["x"][1] * SCALE)
-            width = percent(right - left)
             href, alt = link_for(cell)
             name = slice_name(band_index, cell_index, cell)
+            hits = [key for key, spec in fx.items() if intersects((cell["x"][0], y0, cell["x"][1], y1), spec["box"])]
             if cell["kind"] == "counter":
                 src = COUNTER_URL
+            elif hits:
+                full.crop((left - BLEED, top - BLEED, right + BLEED, bottom + BLEED)).save(OUT_DIR / f"{name}.png", optimize=True)
+                slices.append({
+                    "svg": f"{name}.svg",
+                    "base": f"{name}.png",
+                    "alt": alt,
+                    "left": left,
+                    "top": top,
+                    "width": right - left,
+                    "height": bottom - top,
+                    "bleed": BLEED,
+                    "overlays": hits,
+                })
+                src = f"./assets/store/{name}.svg"
             else:
                 full.crop((left, top, right, bottom)).save(OUT_DIR / f"{name}.png", optimize=True)
                 src = f"./assets/store/{name}.png"
-            if cell["kind"] == "label":
-                spec = LABELS[cell["key"]]
-                full.crop((left - SCALE, top - SCALE, right + SCALE, bottom + SCALE)).save(
-                    OUT_DIR / f"{name}.png", optimize=True
-                )
-                labels[cell["key"]] = {
-                    "base": f"{name}.png",
-                    "svg": f"{name}.svg",
-                    "width": right - left,
-                    "height": bottom - top,
-                    "bleed": SCALE,
-                    "textX": spec["text"][0] * SCALE - left,
-                    "textY": spec["text"][1] * SCALE - top,
-                    "limitX": spec["limit"] * SCALE - left,
-                    "ink": ink,
-                }
-                src = f"./assets/store/{name}.svg"
-            parts.append(f'<a href="{href}"><img src="{src}" alt="{alt}" width="{width}" align="top" /></a>')
+            parts.append(f'<a href="{href}"><img src="{src}" alt="{alt}" width="{percent(right - left)}" align="top" /></a>')
         rows.append("".join(parts) + "<br />")
 
-    (OUT_DIR / "labels.json").write_text(json.dumps(labels, indent=2) + "\n")
+    for spec in fx.values():
+        spec.pop("box")
+    manifest = {"slices": slices, "overlays": fx}
+    (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     README.write_text('<div align="center">\n' + "\n".join(rows) + "\n</div>\n")
 
 
