@@ -31,13 +31,6 @@ REPOS = {
     "maimai": "https://github.com/wsyzxjn/maimai",
 }
 
-TAGS = {
-    "web": ("WEB", HOME),
-    "blog": ("BLOG", "https://blog.amatsuka.net"),
-    "lab": ("LAB · @TsukaStore", "https://github.com/TsukaStore"),
-    "rhythm": ("RHYTHM · @Lxns-Network", "https://github.com/Lxns-Network"),
-}
-
 LABELS = {
     "uulink": {"erase": (297, 225, 312, 233), "text": (299, 226), "limit": 312},
     "fscrypt-studio": {"erase": (378, 225, 391, 233), "text": (379, 226), "limit": 390},
@@ -316,9 +309,8 @@ def build():
         spec.pop("box")
     manifest = {"slices": slices, "overlays": fx}
     (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    counter = f'<a href="{HOME}"><img src="{COUNTER_URL}" alt="VISITORS" width="{COUNTER_PERCENT}%" /></a><br />'
-    nav = " &nbsp;·&nbsp; ".join(f'<a href="{href}"><b>{label.split(" · ")[0]}</b></a>' for label, href in TAGS.values())
-    README.write_text('<div align="center">\n' + "\n".join([*rows, counter, nav]) + "\n</div>\n")
+    counter = f'<a href="{HOME}"><img src="{COUNTER_URL}" alt="VISITORS" width="{COUNTER_PERCENT}%" /></a>'
+    README.write_text('<div align="center">\n' + "\n".join([*rows, counter]) + "\n</div>\n")
 
 
 if __name__ == "__main__":
