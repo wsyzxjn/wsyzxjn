@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import re
 from pathlib import Path
 from statistics import median
 
@@ -9,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "art" / "tsuka-store.png"
 OUT_DIR = ROOT / "assets" / "store"
 README = ROOT / "README.md"
+PIXEL_FONT = ROOT / "scripts" / "pixel-font.mjs"
 
 GRID_W, GRID_H = 414, 422
 SCALE = 3
@@ -20,6 +22,7 @@ BLEED = SCALE
 HOME = "https://www.amatsuka.cn"
 REPO_LIST = "https://github.com/wsyzxjn?tab=repositories"
 COUNTER_URL = "https://count.getloli.com/@wsyzxjn?theme=nixietube-1&amp;padding=6&amp;darkmode=0"
+COUNTER_PERCENT = 24
 
 REPOS = {
     "uulink": "https://github.com/wsyzxjn/uulink",
@@ -42,7 +45,8 @@ LABELS = {
     "maimai": {"erase": (370, 304, 388, 312), "text": (372, 305), "limit": 387},
 }
 
-COUNTER_SLOT = (184.25, 170, 239.75, 188)
+BOARD_ERASE = {"x": (556, 717), "text_x": (572, 700), "text_top": 478, "window_top": 509, "bottom": 562}
+BOARD_TEXT = ("OPEN", 636, 521, 6)
 
 CHALK_ERASE = (197, 328.5, 243, 351)
 
@@ -58,31 +62,15 @@ def home(x0, x1):
     return {"x": (x0, x1), "kind": "home"}
 
 
-def tag(key):
-    return {"x": (189, 237), "kind": "tag", "key": key}
-
-
-def cubby(x0, x1, repo, label=False):
-    return {"x": (x0, x1), "kind": "label" if label else "repo", "key": repo}
+def cubby(x0, x1, repo):
+    return {"x": (x0, x1), "kind": "repo", "key": repo}
 
 
 BANDS = [
     ((0, 150), [home(0, 414)]),
-    ((150, 170), [home(0, 60), home(60, 251), cubby(251, 323, "uulink"), cubby(323, 414, "fscrypt-studio")]),
-    ((170, 188), [
-        home(0, COUNTER_SLOT[0]),
-        {"x": (COUNTER_SLOT[0], COUNTER_SLOT[2]), "kind": "counter"},
-        home(COUNTER_SLOT[2], 251),
-        cubby(251, 323, "uulink"),
-        cubby(323, 414, "fscrypt-studio"),
-    ]),
-    ((188, 221), [home(0, 189), tag("web"), home(237, 251), cubby(251, 323, "uulink"), cubby(323, 414, "fscrypt-studio")]),
-    ((221, 240), [home(0, 189), tag("blog"), home(237, 251), cubby(251, 323, "uulink", True), cubby(323, 414, "fscrypt-studio", True)]),
-    ((240, 258), [home(0, 189), tag("lab"), home(237, 251), cubby(251, 323, "biliskip"), cubby(323, 414, "maimai")]),
-    ((258, 281), [home(0, 189), tag("rhythm"), home(237, 251), cubby(251, 323, "biliskip"), cubby(323, 414, "maimai")]),
-    ((281, 320), [home(0, 251), cubby(251, 323, "biliskip", True), cubby(323, 414, "maimai", True)]),
-    ((320, 366), [home(0, 195), {"x": (195, 247), "kind": "chalk"}, home(247, 414)]),
-    ((366, 422), [home(0, 414)]),
+    ((150, 240), [home(0, 251), cubby(251, 323, "uulink"), cubby(323, 414, "fscrypt-studio")]),
+    ((240, 320), [home(0, 251), cubby(251, 323, "biliskip"), cubby(323, 414, "maimai")]),
+    ((320, 422), [home(0, 195), {"x": (195, 247), "kind": "chalk"}, home(247, 414)]),
 ]
 
 
@@ -162,11 +150,36 @@ def erase_chalk(full):
                 px[x, y] = board
 
 
-def frame_counter(full):
+def pixel_font():
+    source = PIXEL_FONT.read_text()
+    return {
+        char: [row for row in re.findall(r"'([01]{5})'", rows)]
+        for char, rows in re.findall(r"'(.)': \[([^\]]*)\]", source)
+    }
+
+
+def open_board(full, ink):
+    px = full.load()
+    spec = BOARD_ERASE
+    bottom = spec["bottom"]
+    for x in range(*spec["x"]):
+        top = spec["text_top"] if spec["text_x"][0] <= x < spec["text_x"][1] else spec["window_top"]
+        upper, lower = px[x, top - 1], px[x, bottom]
+        for y in range(top, bottom):
+            t = (y - top + 1) / (bottom - top + 1)
+            px[x, y] = tuple(round(upper[i] * (1 - t) + lower[i] * t) for i in range(3))
+    text, cx, cy, dot = BOARD_TEXT
+    glyphs = pixel_font()
+    width = (len(text) * 6 - 1) * dot
+    left, top = cx - width // 2, cy - 7 * dot // 2
     draw = ImageDraw.Draw(full)
-    x0, y0, x1, y1 = (round(v * SCALE) for v in COUNTER_SLOT)
-    draw.rectangle((x0 - SCALE, y0 - SCALE, x1 + SCALE - 1, y1 + SCALE - 1), fill=(38, 28, 30))
-    draw.rectangle((x0 - SCALE, y0 - SCALE, x1 + SCALE - 1, y0 - SCALE + 1), fill=(24, 17, 19))
+    for index, char in enumerate(text):
+        for row, bits in enumerate(glyphs[char]):
+            for col, bit in enumerate(bits):
+                if bit == "1":
+                    x = left + (index * 6 + col) * dot
+                    y = top + row * dot
+                    draw.rectangle((x, y, x + dot - 1, y + dot - 1), fill=ink)
 
 
 def closed_eyes(full):
@@ -249,12 +262,8 @@ def percent(width_px):
 
 
 def link_for(cell):
-    if cell["kind"] == "tag":
-        return TAGS[cell["key"]][1], TAGS[cell["key"]][0]
-    if cell["kind"] in ("repo", "label"):
+    if cell["kind"] == "repo":
         return REPOS[cell["key"]], cell["key"]
-    if cell["kind"] == "counter":
-        return HOME, "VISITORS"
     if cell["kind"] == "chalk":
         return REPO_LIST, "NOW BREWING"
     return HOME, "TSUKA STORE"
@@ -270,7 +279,7 @@ def build():
     extend_socks(full)
     ink = erase_labels(full)
     erase_chalk(full)
-    frame_counter(full)
+    open_board(full, ink)
     fx = overlays(ink, closed_eyes(full))
 
     slices = []
@@ -283,9 +292,7 @@ def build():
             href, alt = link_for(cell)
             name = slice_name(band_index, cell_index, cell)
             hits = [key for key, spec in fx.items() if intersects((cell["x"][0], y0, cell["x"][1], y1), spec["box"])]
-            if cell["kind"] == "counter":
-                src = COUNTER_URL
-            elif hits:
+            if hits:
                 full.crop((left - BLEED, top - BLEED, right + BLEED, bottom + BLEED)).save(OUT_DIR / f"{name}.png", optimize=True)
                 slices.append({
                     "svg": f"{name}.svg",
@@ -309,7 +316,9 @@ def build():
         spec.pop("box")
     manifest = {"slices": slices, "overlays": fx}
     (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    README.write_text('<div align="center">\n' + "\n".join(rows) + "\n</div>\n")
+    counter = f'<a href="{HOME}"><img src="{COUNTER_URL}" alt="VISITORS" width="{COUNTER_PERCENT}%" /></a><br />'
+    nav = " &nbsp;·&nbsp; ".join(f'<a href="{href}"><b>{label.split(" · ")[0]}</b></a>' for label, href in TAGS.values())
+    README.write_text('<div align="center">\n' + "\n".join([*rows, counter, nav]) + "\n</div>\n")
 
 
 if __name__ == "__main__":

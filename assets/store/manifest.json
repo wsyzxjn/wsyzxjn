@@ -19,37 +19,39 @@
       "alt": "TSUKA STORE",
       "left": 0,
       "top": 450,
-      "width": 180,
-      "height": 60,
+      "width": 753,
+      "height": 270,
       "bleed": 3,
       "overlays": [
         "lantern"
       ]
     },
     {
-      "svg": "r2-3-uulink.svg",
-      "base": "r2-3-uulink.png",
+      "svg": "r2-2-uulink.svg",
+      "base": "r2-2-uulink.png",
       "alt": "uulink",
       "left": 753,
       "top": 450,
       "width": 216,
-      "height": 60,
+      "height": 270,
       "bleed": 3,
       "overlays": [
-        "lamp-1"
+        "lamp-1",
+        "label-uulink"
       ]
     },
     {
-      "svg": "r2-4-fscrypt-studio.svg",
-      "base": "r2-4-fscrypt-studio.png",
+      "svg": "r2-3-fscrypt-studio.svg",
+      "base": "r2-3-fscrypt-studio.png",
       "alt": "fscrypt-studio",
       "left": 969,
       "top": 450,
       "width": 273,
-      "height": 60,
+      "height": 270,
       "bleed": 3,
       "overlays": [
-        "lamp-2"
+        "lamp-2",
+        "label-fscrypt-studio"
       ]
     },
     {
@@ -57,217 +59,51 @@
       "base": "r3-1-home.png",
       "alt": "TSUKA STORE",
       "left": 0,
-      "top": 510,
-      "width": 553,
-      "height": 54,
-      "bleed": 3,
-      "overlays": [
-        "lantern"
-      ]
-    },
-    {
-      "svg": "r3-4-uulink.svg",
-      "base": "r3-4-uulink.png",
-      "alt": "uulink",
-      "left": 753,
-      "top": 510,
-      "width": 216,
-      "height": 54,
-      "bleed": 3,
-      "overlays": [
-        "lamp-1"
-      ]
-    },
-    {
-      "svg": "r3-5-fscrypt-studio.svg",
-      "base": "r3-5-fscrypt-studio.png",
-      "alt": "fscrypt-studio",
-      "left": 969,
-      "top": 510,
-      "width": 273,
-      "height": 54,
-      "bleed": 3,
-      "overlays": [
-        "lamp-2"
-      ]
-    },
-    {
-      "svg": "r4-1-home.svg",
-      "base": "r4-1-home.png",
-      "alt": "TSUKA STORE",
-      "left": 0,
-      "top": 564,
-      "width": 567,
-      "height": 99,
-      "bleed": 3,
-      "overlays": [
-        "lantern"
-      ]
-    },
-    {
-      "svg": "r4-4-uulink.svg",
-      "base": "r4-4-uulink.png",
-      "alt": "uulink",
-      "left": 753,
-      "top": 564,
-      "width": 216,
-      "height": 99,
-      "bleed": 3,
-      "overlays": [
-        "lamp-1"
-      ]
-    },
-    {
-      "svg": "r4-5-fscrypt-studio.svg",
-      "base": "r4-5-fscrypt-studio.png",
-      "alt": "fscrypt-studio",
-      "left": 969,
-      "top": 564,
-      "width": 273,
-      "height": 99,
-      "bleed": 3,
-      "overlays": [
-        "lamp-2"
-      ]
-    },
-    {
-      "svg": "r5-4-uulink.svg",
-      "base": "r5-4-uulink.png",
-      "alt": "uulink",
-      "left": 753,
-      "top": 663,
-      "width": 216,
-      "height": 57,
-      "bleed": 3,
-      "overlays": [
-        "label-uulink"
-      ]
-    },
-    {
-      "svg": "r5-5-fscrypt-studio.svg",
-      "base": "r5-5-fscrypt-studio.png",
-      "alt": "fscrypt-studio",
-      "left": 969,
-      "top": 663,
-      "width": 273,
-      "height": 57,
-      "bleed": 3,
-      "overlays": [
-        "label-fscrypt-studio"
-      ]
-    },
-    {
-      "svg": "r6-4-biliskip.svg",
-      "base": "r6-4-biliskip.png",
-      "alt": "biliskip",
-      "left": 753,
       "top": 720,
-      "width": 216,
-      "height": 54,
+      "width": 753,
+      "height": 240,
       "bleed": 3,
       "overlays": [
-        "lamp-3"
-      ]
-    },
-    {
-      "svg": "r6-5-maimai.svg",
-      "base": "r6-5-maimai.png",
-      "alt": "maimai",
-      "left": 969,
-      "top": 720,
-      "width": 273,
-      "height": 54,
-      "bleed": 3,
-      "overlays": [
-        "lamp-4"
-      ]
-    },
-    {
-      "svg": "r7-1-home.svg",
-      "base": "r7-1-home.png",
-      "alt": "TSUKA STORE",
-      "left": 0,
-      "top": 774,
-      "width": 567,
-      "height": 69,
-      "bleed": 3,
-      "overlays": [
+        "zzz",
         "blink"
       ]
     },
     {
-      "svg": "r7-4-biliskip.svg",
-      "base": "r7-4-biliskip.png",
+      "svg": "r3-2-biliskip.svg",
+      "base": "r3-2-biliskip.png",
       "alt": "biliskip",
       "left": 753,
-      "top": 774,
+      "top": 720,
       "width": 216,
-      "height": 69,
+      "height": 240,
       "bleed": 3,
       "overlays": [
-        "lamp-3"
-      ]
-    },
-    {
-      "svg": "r7-5-maimai.svg",
-      "base": "r7-5-maimai.png",
-      "alt": "maimai",
-      "left": 969,
-      "top": 774,
-      "width": 273,
-      "height": 69,
-      "bleed": 3,
-      "overlays": [
-        "lamp-4"
-      ]
-    },
-    {
-      "svg": "r8-1-home.svg",
-      "base": "r8-1-home.png",
-      "alt": "TSUKA STORE",
-      "left": 0,
-      "top": 843,
-      "width": 753,
-      "height": 117,
-      "bleed": 3,
-      "overlays": [
-        "zzz"
-      ]
-    },
-    {
-      "svg": "r8-2-biliskip.svg",
-      "base": "r8-2-biliskip.png",
-      "alt": "biliskip",
-      "left": 753,
-      "top": 843,
-      "width": 216,
-      "height": 117,
-      "bleed": 3,
-      "overlays": [
+        "lamp-3",
         "label-biliskip"
       ]
     },
     {
-      "svg": "r8-3-maimai.svg",
-      "base": "r8-3-maimai.png",
+      "svg": "r3-3-maimai.svg",
+      "base": "r3-3-maimai.png",
       "alt": "maimai",
       "left": 969,
-      "top": 843,
+      "top": 720,
       "width": 273,
-      "height": 117,
+      "height": 240,
       "bleed": 3,
       "overlays": [
+        "lamp-4",
         "label-maimai"
       ]
     },
     {
-      "svg": "r9-2-chalk.svg",
-      "base": "r9-2-chalk.png",
+      "svg": "r4-2-chalk.svg",
+      "base": "r4-2-chalk.png",
       "alt": "NOW BREWING",
       "left": 585,
       "top": 960,
       "width": 156,
-      "height": 138,
+      "height": 306,
       "bleed": 3,
       "overlays": [
         "chalk"
