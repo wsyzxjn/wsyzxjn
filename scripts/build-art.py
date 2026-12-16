@@ -11,8 +11,10 @@ OUT_DIR = ROOT / "assets" / "store"
 README = ROOT / "README.md"
 
 GRID_W, GRID_H = 414, 422
-SCALE = 4
+SCALE = 3
 FULL_W = GRID_W * SCALE
+FULL_H = GRID_H * SCALE
+DISPLAY_PERCENT = 70
 
 HOME = "https://www.amatsuka.cn"
 COUNTER_URL = "https://count.getloli.com/@wsyzxjn?theme=nixietube-1&amp;padding=6&amp;darkmode=0"
@@ -71,32 +73,58 @@ BANDS = [
 ]
 
 
-def downscale(src):
-    return src.convert("RGB").resize((GRID_W, GRID_H), Image.BOX)
+def prepare(src):
+    src = src.convert("RGB")
+    canvas = Image.new("RGB", (FULL_W, FULL_H))
+    canvas.paste(src.crop((0, 0, FULL_W, min(src.height, FULL_H))), (0, 0))
+    for y in range(src.height, FULL_H):
+        canvas.paste(canvas.crop((0, src.height - 1, FULL_W, src.height)), (0, y))
+    return canvas
 
 
-def lift_column(grid):
-    grid.paste(grid.crop((173, 166, 250, 300)), (173, 156))
-    grid.paste(grid.crop((173, 291, 250, 300)), (173, 290))
+def scaled(box):
+    return tuple(v * SCALE for v in box)
 
 
-def extend_socks(grid):
-    px = grid.load()
-    for y in range(336, 343):
-        skin = [x for x in range(70, 81) if px[x, y][0] > 190 and px[x, y][0] - px[x, y][2] > 30]
-        for x in skin:
-            px[x, y] = (42, 32, 36) if x == skin[0] else (60, 50, 56)
+def lift_column(full):
+    full.paste(full.crop(scaled((173, 166, 250, 300))), scaled((173, 156)))
+    full.paste(full.crop(scaled((173, 291, 250, 300))), scaled((173, 290)))
+
+
+def extend_socks(full):
+    px = full.load()
+    sock = [px[x, y] for x in range(250, 266) for y in range(1010, 1030)]
+    fill = tuple(int(median(c[i] for c in sock)) for i in range(3))
+    hem = tuple(max(0, v - 22) for v in fill)
+    (hx0, hy0), (hx1, hy1) = (205, 1008), (246, 999)
+
+    def edge(x):
+        return hy0 + (hy1 - hy0) * (x - hx0) / (hx1 - hx0)
+
+    def skin(x, y):
+        r, g, b = px[x, y]
+        return r - b > 12 and luminance((r, g, b)) > 70
+
+    seen, stack = set(), [(225, 1020)]
+    while stack:
+        x, y = stack.pop()
+        if (x, y) in seen or not (hx0 <= x <= hx1 and edge(x) <= y < 1036) or not skin(x, y):
+            continue
+        seen.add((x, y))
+        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    for x, y in seen:
+        px[x, y] = hem if y - edge(x) < 2 else fill
 
 
 def luminance(rgb):
     return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
-def erase_labels(grid):
-    px = grid.load()
+def erase_labels(full):
+    px = full.load()
     ink = []
     for spec in LABELS.values():
-        x0, y0, x1, y1 = spec["erase"]
+        x0, y0, x1, y1 = scaled(spec["erase"])
         for y in range(y0, y1):
             row = [px[x, y] for x in range(x0, x1)]
             ink += [c for c in row if luminance(c) < 90]
@@ -120,7 +148,7 @@ def slice_name(band_index, cell_index, cell):
 
 
 def percent(width_px):
-    return f"{int(width_px * 10**8 / FULL_W) / 10**6:.6f}".rstrip("0").rstrip(".") + "%"
+    return f"{int(width_px * DISPLAY_PERCENT * 10**6 / FULL_W) / 10**6:.6f}".rstrip("0").rstrip(".") + "%"
 
 
 def link_for(cell):
@@ -138,11 +166,10 @@ def build():
     for stale in OUT_DIR.glob("r*-*.png"):
         stale.unlink()
 
-    grid = downscale(Image.open(SOURCE))
-    lift_column(grid)
-    extend_socks(grid)
-    ink = erase_labels(grid)
-    full = grid.resize((FULL_W, GRID_H * SCALE), Image.NEAREST)
+    full = prepare(Image.open(SOURCE))
+    lift_column(full)
+    extend_socks(full)
+    ink = erase_labels(full)
     frame_counter(full)
 
     labels = {}
