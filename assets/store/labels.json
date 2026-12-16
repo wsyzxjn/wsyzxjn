@@ -1,0 +1,46 @@
+{
+  "uulink": {
+    "base": "r4-4-uulink.png",
+    "svg": "r4-4-uulink.svg",
+    "width": 288,
+    "height": 76,
+    "bleed": 4,
+    "textX": 192,
+    "textY": 20,
+    "limitX": 244,
+    "ink": "#5f473f"
+  },
+  "fscrypt-studio": {
+    "base": "r4-5-fscrypt-studio.png",
+    "svg": "r4-5-fscrypt-studio.svg",
+    "width": 364,
+    "height": 76,
+    "bleed": 4,
+    "textX": 224,
+    "textY": 20,
+    "limitX": 268,
+    "ink": "#5f473f"
+  },
+  "biliskip": {
+    "base": "r7-2-biliskip.png",
+    "svg": "r7-2-biliskip.svg",
+    "width": 288,
+    "height": 156,
+    "bleed": 4,
+    "textX": 192,
+    "textY": 96,
+    "limitX": 248,
+    "ink": "#5f473f"
+  },
+  "maimai": {
+    "base": "r7-3-maimai.png",
+    "svg": "r7-3-maimai.svg",
+    "width": 364,
+    "height": 156,
+    "bleed": 4,
+    "textX": 196,
+    "textY": 96,
+    "limitX": 256,
+    "ink": "#5f473f"
+  }
+}
